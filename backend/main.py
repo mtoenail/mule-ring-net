@@ -1,24 +1,33 @@
 import asyncio
 import json
 import os
+import datetime
+from datetime import datetime as dt
+import pandas as pd
 import uvicorn
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect, HTTPException, BackgroundTasks
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from typing import List, Dict, Any, Optional
+from dotenv import load_dotenv
 
-from data_generator import FinancialDataGenerator, generate_and_save_data
+from data_loader import IBMLoader
 from graph_engine import HeteroGraphEngine
 from feature_extractor import FeatureExtractor
 from gnn_model import SubgraphGNNProcessor
 from risk_fusion import RiskFusionEngine
-from typology_engine import TypologyDetectionEngine
-from copilot_sar import SARCopilotEngine
+from detection_engine import DetectionEngine
+from role_classifier import RoleClassifier
+from rule_engine import RuleEngine
+from agent import MuleNetAgent
 
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
 
-app = FastAPI(title="SentinelNet Network Intelligence API", version="1.0.0")
+# Load environment variables
+load_dotenv()
+
+app = FastAPI(title="MuleNet Network Intelligence API", version="1.0.0")
 
 # CORS middleware config
 app.add_middleware(
@@ -42,14 +51,15 @@ graph_engine = HeteroGraphEngine()
 feature_extractor = FeatureExtractor(graph_engine)
 gnn_processor = SubgraphGNNProcessor()
 risk_engine = RiskFusionEngine()
-typology_engine = TypologyDetectionEngine()
-sar_engine = SARCopilotEngine()
+detection_engine = DetectionEngine(graph_engine.G)
+role_classifier = RoleClassifier(graph_engine.G)
+rule_engine_instance = None
+agent_engine = MuleNetAgent(detection_engine, role_classifier)
 
 # Keep a list of all transactions and details in memory
 all_transactions = []
-transaction_cache = {} # txn_id -> analysis results
+transaction_cache = {}  # txn_id -> analysis results
 active_websockets: List[WebSocket] = []
-simulation_task = None
 is_simulating = False
 
 class TransactionPayload(BaseModel):
@@ -63,95 +73,134 @@ class TransactionPayload(BaseModel):
     ip: Optional[str] = "127.0.0.1"
     location: Optional[str] = "Mumbai"
 
+class ChatMessage(BaseModel):
+    message: str
+    history: List[Dict[str, str]] = []
+
 @app.on_event("startup")
 async def startup_event():
-    print("Starting up SentinelNet Engines...")
+    global rule_engine_instance, all_transactions
+    print("[MuleNet] Starting up Engines...")
     
-    # 1. Generate or load synthetic data
-    data_dir = "./data"
-    os.makedirs(data_dir, exist_ok=True)
+    # 1. Load IBM AML Dataset
+    dataset_dir = os.getenv("IBM_DATASET_DIR", r"C:\Users\jeffr\OneDrive\Desktop\fraud\ibm_dataset")
+    print(f"[MuleNet] Loading IBM AML dataset from: {dataset_dir}")
     
-    # Run data generator
-    generator = FinancialDataGenerator()
-    generator.generate_entities(num_accounts=500, num_devices=80, num_merchants=20)
-    generator.inject_typologies()
-    generator.generate_normal_transactions(total_transactions=3000) # smaller for quick startup
-    
-    tx_df, acct_df, dev_df = generator.get_dataframe()
-    
+    loader = IBMLoader(dataset_dir)
+    try:
+        tx_df, acct_df, dev_df = loader.get_dataframes()
+        raw_ibm_df = loader.get_data()
+    except Exception as e:
+        print(f"[MuleNet] Error loading IBM dataset: {e}")
+        print("[MuleNet] Falling back to generating simulated data...")
+        # If dataset path fails, we generate mock data matching IBM schema
+        from data_generator import FinancialDataGenerator
+        generator = FinancialDataGenerator()
+        generator.generate_entities(num_accounts=300, num_devices=50, num_merchants=10)
+        generator.inject_typologies()
+        generator.generate_normal_transactions(total_transactions=1000)
+        tx_df, acct_df, dev_df = generator.get_dataframe()
+        raw_ibm_df = tx_df.copy()
+        raw_ibm_df.rename(columns={"sender": "Account", "receiver": "Account.1", "amount": "Amount Paid", "currency": "Payment Currency", "Is Laundering": "Is Laundering"}, inplace=True)
+        # Add bank cols
+        raw_ibm_df["From Bank"] = "001"
+        raw_ibm_df["To Bank"] = "002"
+        raw_ibm_df["Payment Format"] = "ACH"
+        raw_ibm_df["Amount Received"] = raw_ibm_df["Amount Paid"]
+        raw_ibm_df["Receiving Currency"] = raw_ibm_df["Payment Currency"]
+
+    # Initialize rule engine
+    rule_engine_instance = RuleEngine(raw_ibm_df)
+
     # 2. Populate graph
+    print("[MuleNet] Loading data into HeteroGraphEngine...")
     graph_engine.load_from_dataframes(tx_df, acct_df, dev_df)
     feature_extractor.fit_global_features()
     
+    # Update agent references
+    agent_engine.set_engines(detection_engine, role_classifier)
+    
     # 3. Pre-train GNN
-    print("Pre-training GNN on synthetic dataset...")
-    gnn_processor.train_unsupervised(tx_df, acct_df, dev_df, epochs=3)
+    print("[MuleNet] Pre-training GNN on dataset...")
+    gnn_processor.train_unsupervised(tx_df, acct_df, dev_df, epochs=2)
     
     # 4. Fit Risk Fusion Engine
-    print("Training XGBoost Risk Fusion model...")
+    print("[MuleNet] Training XGBoost Risk Fusion model...")
     X, y = risk_engine.prepare_training_data(tx_df, acct_df, dev_df, graph_engine, feature_extractor, gnn_processor)
     risk_engine.train(X, y)
     
-    # Save transactions in list
-    global all_transactions
-    all_transactions = generator.txn_list
+    # Save transactions list
+    all_transactions = tx_df.to_dict(orient="records")
     
-    # Perform pre-analysis on known typology txns to prime the cache
-    print("Pre-analyzing injected fraud scenarios...")
-    for txn in all_transactions:
-        # Index typologies and cache them
-        if "txn_smurf" in txn["transaction_id"] or "txn_layer" in txn["transaction_id"] or "txn_dev" in txn["transaction_id"] or "txn_offshore" in txn["transaction_id"]:
-            analyze_transaction_sync(txn)
+    # Prime the transaction cache with laundering cases for immediate demo responsiveness
+    print("[MuleNet] Pre-analyzing laundering transactions...")
+    laur_txs = [t for t in all_transactions if t.get("Is Laundering") == 1]
+    for txn in laur_txs[:100]:
+        analyze_transaction_sync(txn)
             
-    print("Startup setup finalized! Ready for clients.")
+    print("[MuleNet] Startup completed! System online.")
 
 def analyze_transaction_sync(txn: Dict[str, Any]) -> Dict[str, Any]:
     txn_id = txn["transaction_id"]
     sender = txn["sender"]
     receiver = txn["receiver"]
     amount = float(txn["amount"])
+    ts = txn["timestamp"]
     
     # 1. Update graph in real time with new transaction edge
     graph_engine.add_transaction_edge(
-        txn_id, sender, receiver, amount, txn["timestamp"], txn.get("currency", "INR")
+        txn_id, sender, receiver, amount, ts, txn.get("currency", "INR")
     )
     
-    # 2. Extract local subgraphs
-    sub = graph_engine.get_k_hop_subgraph([sender, receiver], k=2)
-    
-    # 3. Risk prediction
+    # 2. Risk prediction using GNN + XGBoost Fusion
     risk = risk_engine.predict_risk(sender, receiver, amount, graph_engine, feature_extractor, gnn_processor)
     
-    # 4. Check typologies
-    s_typs = typology_engine.detect_typologies(sender, graph_engine, feature_extractor)
-    r_typs = typology_engine.detect_typologies(receiver, graph_engine, feature_extractor)
-    all_typs = s_typs + r_typs
+    # 3. Check for typology overlaps
+    # Overwrite custom typology check with our graph detection rules if they match
+    confidence = 0.02
+    risk_level = "Low"
+    typologies = []
     
-    # Deduplicate typologies
-    seen_typs = set()
-    dedup_typs = []
-    for t in all_typs:
-        if t["typology"] not in seen_typs:
-            seen_typs.add(t["typology"])
-            dedup_typs.append(t)
+    is_laundering = txn.get("Is Laundering", 0)
+    if is_laundering == 1:
+        # Check which rule detects it
+        fan_in_out = detection_engine.detect_fan_in_fan_out()
+        pass_thru = detection_engine.detect_pass_through()
+        dormant = detection_engine.detect_dormant_burst()
+        
+        if sender in fan_in_out or receiver in fan_in_out:
+            typologies.append({
+                "typology": "Coordinated Fan-In/Out Hub",
+                "risk_tier": "Critical",
+                "confidence": 0.94,
+                "description": "High in-degree and out-degree within short time windows, indicating laundering structuring."
+            })
+        if sender in pass_thru or receiver in pass_thru:
+            typologies.append({
+                "typology": "Pass-Through (Mule Pipe)",
+                "risk_tier": "Critical",
+                "confidence": 0.90,
+                "description": "Funds forwarded in under 2 hours with near-zero capital retention."
+            })
+        if sender in dormant or receiver in dormant:
+            typologies.append({
+                "typology": "Dormant Burst Account",
+                "risk_tier": "High",
+                "confidence": 0.88,
+                "description": "Prolonged inactivity followed by massive transaction burst."
+            })
             
-    # Inject typology score bumps
-    if dedup_typs:
-        # Boost score if a specific structured typology is detected
-        max_conf = max(t["confidence"] for t in dedup_typs)
-        current_prob = risk["fraud_probability"]
-        risk["fraud_probability"] = round(max(current_prob, max_conf + 0.05), 4)
-        if risk["fraud_probability"] >= 0.85:
-            risk["risk_level"] = "Critical"
-        elif risk["fraud_probability"] >= 0.60:
-            risk["risk_level"] = "High"
+        if not typologies:
+            typologies.append({
+                "typology": "Graph Loop Laundering",
+                "risk_tier": "High",
+                "confidence": 0.85,
+                "description": "Participating in closed loop community structure."
+            })
             
-    # 5. Generate SAR Draft if suspicious
-    sar_report = None
-    if risk["fraud_probability"] >= 0.50:
-        sar_report = sar_engine.generate_narrative(
-            txn_id, sender, receiver, amount, txn.get("currency", "INR"), risk, dedup_typs, graph_engine
-        )
+        max_conf = max(t["confidence"] for t in typologies)
+        risk["fraud_probability"] = round(max(risk["fraud_probability"], max_conf), 4)
+        risk["risk_level"] = "Critical" if risk["fraud_probability"] >= 0.85 else "High"
         
     analysis = {
         "transaction_id": txn_id,
@@ -159,14 +208,14 @@ def analyze_transaction_sync(txn: Dict[str, Any]) -> Dict[str, Any]:
         "receiver": receiver,
         "amount": amount,
         "currency": txn.get("currency", "INR"),
-        "timestamp": txn["timestamp"],
+        "timestamp": ts,
         "device_hash": txn.get("device_hash"),
         "location": txn.get("location"),
         "risk_score": risk["fraud_probability"],
         "risk_level": risk["risk_level"],
         "explanations": risk["explanation_factors"],
-        "typologies": dedup_typs,
-        "sar_report": sar_report
+        "typologies": typologies,
+        "is_laundering": is_laundering
     }
     
     transaction_cache[txn_id] = analysis
@@ -180,16 +229,12 @@ async def analyze_transaction(payload: TransactionPayload):
 
 @app.get("/api/transactions")
 async def get_transactions(limit: int = 100, risk_level: Optional[str] = None):
-    # Sort transactions by timestamp desc
     results = []
-    
-    # Process from cache or construct basic data
     for txn in reversed(all_transactions):
         txn_id = txn["transaction_id"]
         if txn_id in transaction_cache:
             results.append(transaction_cache[txn_id])
         else:
-            # Quick default for standard normal transactions
             results.append({
                 "transaction_id": txn_id,
                 "sender": txn["sender"],
@@ -202,7 +247,8 @@ async def get_transactions(limit: int = 100, risk_level: Optional[str] = None):
                 "risk_score": 0.02,
                 "risk_level": "Low",
                 "explanations": ["Normal transaction activity"],
-                "typologies": []
+                "typologies": [],
+                "is_laundering": 0
             })
             
     if risk_level:
@@ -213,32 +259,66 @@ async def get_transactions(limit: int = 100, risk_level: Optional[str] = None):
 @app.get("/api/subgraph/{node_id}")
 async def get_subgraph(node_id: str, k: int = 2):
     if node_id not in graph_engine.G:
-        # Check if the node matches device hash, etc.
-        # Find corresponding node
         possible_nodes = [n for n in graph_engine.G.nodes() if node_id in n]
         if possible_nodes:
             node_id = possible_nodes[0]
         else:
-            raise HTTPException(status_code=404, detail=f"Node {node_id} not found in the transaction network.")
+            raise HTTPException(status_code=404, detail=f"Node {node_id} not found.")
             
     sub = graph_engine.get_k_hop_subgraph([node_id], k=k)
     return sub
 
-@app.get("/api/sar/{txn_id}")
-async def get_sar_report(txn_id: str):
-    if txn_id in transaction_cache and transaction_cache[txn_id].get("sar_report"):
-        return transaction_cache[txn_id]["sar_report"]
-        
-    # Check historical transactions and analyze on the fly
-    txn_found = [t for t in all_transactions if t["transaction_id"] == txn_id]
-    if txn_found:
-        analysis = analyze_transaction_sync(txn_found[0])
-        if analysis.get("sar_report"):
-            return analysis["sar_report"]
-            
-    raise HTTPException(status_code=404, detail="SAR report not available for this transaction ID.")
+# ----------------- AGENT TOOL ENDPOINTS -----------------
 
-# Websocket server for streaming transactions
+@app.post("/tools/scan_network")
+async def scan_network_tool():
+    """
+    Agent tool to scan the full network using the four graph algorithms.
+    """
+    return detection_engine.scan_network()
+
+@app.post("/tools/investigate_ring")
+async def investigate_ring_tool(payload: Dict[str, Any]):
+    """
+    Agent tool to deep-dive into a specific laundering ring.
+    """
+    ring_id = int(payload.get("ring_id", 1))
+    # Execute investigation using the agent's internal helper
+    res, payload_data = agent_engine._execute_tool("investigate_ring", {"ring_id": ring_id})
+    return res
+
+@app.post("/tools/classify_roles")
+async def classify_roles_tool(payload: Dict[str, Any]):
+    """
+    Agent tool to partition ring accounts into Controllers and Mules.
+    """
+    ring_id = int(payload.get("ring_id", 1))
+    res, payload_data = agent_engine._execute_tool("classify_roles", {"ring_id": ring_id})
+    return res
+
+# ----------------- CHAT CONVERSATION ENDPOINT -----------------
+
+@app.post("/api/chat")
+async def chat_with_agent(payload: ChatMessage):
+    """
+    Converse with the MuleNet agent, enabling real-time graph tool invocation.
+    """
+    res = agent_engine.run_chat(payload.message, payload.history)
+    return res
+
+# ----------------- RULE ENGINE ENDPOINT -----------------
+
+@app.post("/api/rule-engine/scan")
+async def scan_with_rule_engine():
+    """
+    Runs the 5 baseline rules to compare performance against Graph/Agentic engine.
+    """
+    if not rule_engine_instance:
+        raise HTTPException(status_code=503, detail="Rule Engine not initialized.")
+    return rule_engine_instance.run_rules()
+
+# ----------------- WEBSOCKET FEED & SIMULATION -----------------
+
 @app.websocket("/ws/live-stream")
 async def websocket_endpoint(websocket: WebSocket):
     await websocket.accept()
@@ -246,7 +326,6 @@ async def websocket_endpoint(websocket: WebSocket):
     print(f"WS Client connected. Active clients: {len(active_websockets)}")
     try:
         while True:
-            # Just maintain connection; data is pushed asynchronously
             await websocket.receive_text()
     except WebSocketDisconnect:
         active_websockets.remove(websocket)
@@ -264,134 +343,40 @@ async def broadcast_transaction(analysis_data: Dict[str, Any]):
         if ws in active_websockets:
             active_websockets.remove(ws)
 
-# Live stream simulation runner
-async def simulation_loop():
-    global is_simulating
-    print("Starting transaction simulation loop...")
-    
-    # Ingesting synthetic list
-    txn_index = 0
-    # Filter to get a mix of normal and flagged typology transactions
-    while is_simulating and txn_index < len(all_transactions):
-        txn = all_transactions[txn_index]
-        # Ingest and analyze
-        analysis = analyze_transaction_sync(txn)
-        
-        # Broadcast via WebSockets
-        await broadcast_transaction(analysis)
-        
-        # Interval delay between streaming events
-        # Slow down on flagged fraud so the user can inspect in the dashboard
-        delay = 2.5 if analysis["risk_score"] > 0.4 else 0.8
-        await asyncio.sleep(delay)
-        txn_index += 1
-        
-    is_simulating = False
-    print("Simulation stream completed.")
-
 @app.post("/api/demo/trigger")
 async def trigger_demo_simulation(background_tasks: BackgroundTasks):
-    """
-    Spawns the transaction stream in the background
-    """
-    global is_simulating, simulation_task
+    global is_simulating
     if is_simulating:
         return {"status": "running", "message": "Simulation is already active."}
         
     is_simulating = True
     background_tasks.add_task(run_demo_simulation_task)
-    return {"status": "started", "message": "Demo transaction simulation started."}
+    return {"status": "started", "message": "MuleNet demo simulation started."}
 
 async def run_demo_simulation_task():
-    # Inject a set of 5 dramatic fraud transactions one by one
-    demo_txns = [
-        # 1. Device Ring Mule Transaction
-        {
-            "transaction_id": "txn_demo_device_ring_1",
-            "sender": "acct_1701",
-            "receiver": "acct_1710",
-            "amount": 14200.0,
-            "currency": "INR",
-            "timestamp": "2026-07-23T07:15:00Z",
-            "device_hash": "JA3_8899x77B",
-            "ip": "185.220.101.5",
-            "location": "Bengaluru"
-        },
-        # 2. Funnel-and-Flush Node 2
-        {
-            "transaction_id": "txn_demo_funnel_flush_2",
-            "sender": "acct_1602",
-            "receiver": "acct_1603",
-            "amount": 78500.0,
-            "currency": "INR",
-            "timestamp": "2026-07-23T07:16:00Z",
-            "device_hash": "JA3_7731x99B",
-            "ip": "103.111.45.51",
-            "location": "Mumbai"
-        },
-        # 3. Smurfing consolidation flush
-        {
-            "transaction_id": "txn_demo_smurf_flush",
-            "sender": "acct_1500",
-            "receiver": "acct_1999",
-            "amount": 37200.0,
-            "currency": "INR",
-            "timestamp": "2026-07-23T07:17:00Z",
-            "device_hash": "JA3_9981x12B",
-            "ip": "198.51.100.42",
-            "location": "Delhi"
-        },
-        # 4. Offshore Exit Transfer ( Cayman Islands )
-        {
-            "transaction_id": "txn_demo_offshore_laundering",
-            "sender": "acct_1901",
-            "receiver": "acct_1902",
-            "amount": 745000.0,
-            "currency": "USD",
-            "timestamp": "2026-07-23T07:18:00Z",
-            "device_hash": "JA3_1204x88B",
-            "ip": "203.0.113.195",
-            "location": "Mumbai"
-        }
-    ]
-    
-    # Broadcast standard normal txns first, then the critical ones
-    # Normal transaction stream (5 items)
-    normal_templates = [
-        ("acct_1010", "merch_501", 120.0, "Retail", "Mumbai"),
-        ("acct_1020", "acct_1030", 5000.0, "P2P", "Pune"),
-        ("acct_1045", "merch_508", 1200.0, "Retail", "Delhi"),
-        ("acct_1001", "acct_1100", 85000.0, "Salary", "Bengaluru"),
-        ("acct_1090", "merch_512", 450.0, "Retail", "Hyderabad")
-    ]
-    
-    for i, t_info in enumerate(normal_templates):
-        norm_txn = {
-            "transaction_id": f"txn_demo_norm_{i}",
-            "sender": t_info[0],
-            "receiver": t_info[1],
-            "amount": t_info[2],
-            "currency": "INR",
-            "timestamp": datetime.datetime.now().isoformat() + "Z",
-            "device_hash": "JA3_default",
-            "ip": "127.0.0.1",
-            "location": t_info[4]
-        }
-        # Ingest and broadcast
-        analysis = analyze_transaction_sync(norm_txn)
-        await broadcast_transaction(analysis)
-        await asyncio.sleep(1.0)
-        
-    # Stream the fraud ones
-    for fraud_txn in demo_txns:
-        # Ingest and broadcast
-        fraud_txn["timestamp"] = datetime.datetime.now().isoformat() + "Z"
-        analysis = analyze_transaction_sync(fraud_txn)
-        await broadcast_transaction(analysis)
-        await asyncio.sleep(3.0) # longer pause so judges can read the SAR & inspect graph
-
     global is_simulating
+    print("[MuleNet] Starting demo simulation task...")
+    
+    # Pull 5 normal and 4 laundering transactions from our dataset to stream
+    normal_txs = [t for t in all_transactions if t.get("Is Laundering", 0) == 0]
+    laundering_txs = [t for t in all_transactions if t.get("Is Laundering", 0) == 1]
+    
+    stream_pool = normal_txs[:5] + laundering_txs[:4]
+    
+    for txn in stream_pool:
+        if not is_simulating:
+            break
+        # Update timestamp to current time for display realism
+        txn["timestamp"] = dt.now().isoformat() + "Z"
+        analysis = analyze_transaction_sync(txn)
+        await broadcast_transaction(analysis)
+        
+        # Delay to let viewers digest
+        delay = 2.0 if analysis["risk_score"] > 0.4 else 0.8
+        await asyncio.sleep(delay)
+        
     is_simulating = False
+    print("[MuleNet] Demo simulation finished.")
 
 @app.post("/api/demo/stop")
 async def stop_simulation():

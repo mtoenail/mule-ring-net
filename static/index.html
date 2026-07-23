@@ -3,27 +3,35 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SentinelNet Network Intelligence Dashboard</title>
+    <title>MuleNet — Agentic Money Mule Network Intelligence</title>
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Cytoscape.js CDN -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/cytoscape/3.26.0/cytoscape.min.js"></script>
     <!-- Lucide Icons CDN -->
     <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- React & ReactDOM CDN -->
+    <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+    <!-- Babel for on-the-fly JSX compilation -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap');
         body {
             font-family: 'Inter', sans-serif;
-            background-color: #090d16;
+            background-color: #070b13;
             color: #f8fafc;
         }
-        /* Custom scrollbar */
+        .font-mono {
+            font-family: 'JetBrains Mono', monospace;
+        }
         ::-webkit-scrollbar {
-            width: 6px;
-            height: 6px;
+            width: 5px;
+            height: 5px;
         }
         ::-webkit-scrollbar-track {
-            background: #0d1527;
+            background: #0d1321;
         }
         ::-webkit-scrollbar-thumb {
             background: #1e293b;
@@ -32,811 +40,930 @@
         ::-webkit-scrollbar-thumb:hover {
             background: #334155;
         }
-        /* Glowing classes */
-        .glow-red {
-            box-shadow: 0 0 15px rgba(239, 68, 68, 0.5);
-            border-color: rgba(239, 68, 68, 0.8);
-        }
-        .glow-green {
-            box-shadow: 0 0 15px rgba(34, 197, 94, 0.4);
-        }
-        .glass {
-            backdrop-filter: blur(12px);
-            background: rgba(13, 20, 35, 0.85);
-            border: 1px solid rgba(255, 255, 255, 0.05);
-        }
         .glass-panel {
             backdrop-filter: blur(16px);
-            background: rgba(17, 28, 52, 0.7);
-            border: 1px solid rgba(255, 255, 255, 0.06);
+            background: rgba(13, 22, 42, 0.7);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        .glow-red {
+            box-shadow: 0 0 15px rgba(239, 68, 68, 0.4);
+        }
+        .glow-indigo {
+            box-shadow: 0 0 15px rgba(99, 102, 241, 0.4);
         }
     </style>
 </head>
 <body class="h-screen flex flex-col overflow-hidden">
+    <div id="root" class="h-full flex flex-col"></div>
 
-    <!-- TOP HEADER BAR -->
-    <header class="h-16 px-6 flex items-center justify-between border-b border-slate-800 bg-[#0b1325] z-10">
-        <div class="flex items-center space-x-3">
-            <div class="w-10 h-10 rounded-lg bg-gradient-to-tr from-cyan-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-indigo-500/20">
-                <i data-lucide="shield-alert" class="w-6 h-6 text-white"></i>
-            </div>
-            <div>
-                <h1 class="text-lg font-bold tracking-tight bg-gradient-to-r from-white via-slate-200 to-slate-400 bg-clip-text text-transparent flex items-center gap-2">
-                    SentinelNet <span class="text-xs px-2 py-0.5 rounded-full bg-indigo-500/20 border border-indigo-500/30 text-indigo-400">Network Intelligence</span>
-                </h1>
-                <p class="text-[10px] text-slate-400 font-medium">Real-Time Offshore Mule Ring & Graph ML Crime Detector</p>
-            </div>
-        </div>
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
 
-        <div class="flex items-center space-x-4">
-            <!-- STATUS LIGHTS -->
-            <div class="flex items-center space-x-6 text-xs text-slate-300 bg-[#0d172a] px-4 py-2 rounded-lg border border-slate-800">
-                <div class="flex items-center gap-2">
-                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse glow-green"></span>
-                    <span>Graph Engine: <strong class="text-white">Active</strong></span>
-                </div>
-                <div class="flex items-center gap-2">
-                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse glow-green"></span>
-                    <span>GNN Embedding: <strong class="text-white">128-Dim</strong></span>
-                </div>
-                <div class="flex items-center gap-2">
-                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse glow-green"></span>
-                    <span>Risk Fusion: <strong class="text-white">XGBoost</strong></span>
-                </div>
-            </div>
-
-            <!-- SIMULATION CONTROL BUTTONS -->
-            <div class="flex items-center space-x-2">
-                <button id="btn-trigger-demo" onclick="triggerDemo()" class="px-4 py-2 bg-gradient-to-r from-red-600 to-indigo-600 hover:from-red-500 hover:to-indigo-500 text-white rounded-lg text-xs font-semibold shadow-lg shadow-red-500/10 flex items-center gap-2 transition duration-200">
-                    <i data-lucide="play" class="w-3.5 h-3.5"></i> Run 60s Demo Showcase
-                </button>
-                <button id="btn-stop-sim" onclick="stopDemo()" class="p-2 bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white rounded-lg transition duration-200" title="Stop Stream">
-                    <i data-lucide="square" class="w-4 h-4"></i>
-                </button>
-            </div>
-        </div>
-    </header>
-
-    <!-- MAIN BODY GRID -->
-    <main class="flex-1 grid grid-cols-12 overflow-hidden gap-4 p-4">
-        
-        <!-- LEFT COLUMN: LIVE TRANSACTION RISK FEED (4 cols) -->
-        <section class="col-span-4 flex flex-col h-full overflow-hidden glass-panel rounded-xl">
-            <!-- Feed Header -->
-            <div class="p-4 border-b border-slate-800 flex justify-between items-center bg-[#0d172a]/55">
-                <div class="flex items-center space-x-2">
-                    <i data-lucide="activity" class="w-4.5 h-4.5 text-cyan-400"></i>
-                    <h2 class="text-sm font-semibold text-slate-200">Live Transaction Stream</h2>
-                </div>
-                <span id="tx-counter" class="text-[10px] bg-slate-800 text-slate-300 font-mono px-2 py-0.5 rounded border border-slate-700">0 txns</span>
-            </div>
-
-            <!-- Feed Filter Controls -->
-            <div class="px-4 py-2 bg-[#0e1627] border-b border-slate-800/60 flex gap-1.5 overflow-x-auto text-[10px]">
-                <button onclick="filterFeed('ALL')" id="filter-ALL" class="px-2.5 py-1 rounded bg-indigo-600 text-white font-medium">All</button>
-                <button onclick="filterFeed('Critical')" id="filter-Critical" class="px-2.5 py-1 rounded bg-slate-800 text-slate-400 hover:text-slate-200 font-medium">Critical</button>
-                <button onclick="filterFeed('High')" id="filter-High" class="px-2.5 py-1 rounded bg-slate-800 text-slate-400 hover:text-slate-200 font-medium">High</button>
-                <button onclick="filterFeed('Medium')" id="filter-Medium" class="px-2.5 py-1 rounded bg-slate-800 text-slate-400 hover:text-slate-200 font-medium">Medium</button>
-                <button onclick="filterFeed('Low')" id="filter-Low" class="px-2.5 py-1 rounded bg-slate-800 text-slate-400 hover:text-slate-200 font-medium">Low</button>
-            </div>
-
-            <!-- Streaming List -->
-            <div id="tx-feed-list" class="flex-1 overflow-y-auto divide-y divide-slate-800/50 p-2 space-y-1">
-                <!-- Transactions dynamically inserted here -->
-                <div class="text-center py-10 text-xs text-slate-500">
-                    <div class="animate-spin inline-block w-5 h-5 border-2 border-indigo-500 border-t-transparent rounded-full mb-2"></div>
-                    <p>Priming Graph ML model and loading synthetic transactions...</p>
-                </div>
-            </div>
-        </section>
-
-        <!-- CENTER COLUMN: INTERACTIVE CYTOSCAPE GRAPH (5 cols) -->
-        <section class="col-span-5 flex flex-col h-full overflow-hidden glass-panel rounded-xl relative">
-            <!-- Graph Header -->
-            <div class="p-4 border-b border-slate-800 flex justify-between items-center bg-[#0d172a]/55 z-10">
-                <div class="flex items-center space-x-2">
-                    <i data-lucide="share-2" class="w-4.5 h-4.5 text-indigo-400"></i>
-                    <h2 class="text-sm font-semibold text-slate-200">Network Intelligence Visualizer</h2>
-                </div>
-                <div class="flex items-center space-x-1.5">
-                    <button onclick="relayoutGraph()" class="px-2 py-1 bg-slate-800 hover:bg-slate-700 text-slate-300 text-[10px] rounded border border-slate-700 flex items-center gap-1">
-                        <i data-lucide="refresh-cw" class="w-3 h-3"></i> Recenter Layout
-                    </button>
-                </div>
-            </div>
-
-            <!-- Graph Canvas Container -->
-            <div id="cy" class="flex-1 w-full h-full bg-[#070b13]"></div>
-
-            <!-- Graph Legend Overlay -->
-            <div class="absolute bottom-4 left-4 p-3 bg-[#0d1425]/90 border border-slate-800 rounded-lg text-[9px] text-slate-400 grid grid-cols-2 gap-x-4 gap-y-1.5 backdrop-blur z-10">
-                <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-blue-500 inline-block"></span><span>Account Node</span></div>
-                <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-red-500 border-2 border-white inline-block"></span><span>Mule Hub / Ring</span></div>
-                <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded bg-purple-500 inline-block"></span><span>Device Fingerprint</span></div>
-                <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 transform rotate-45 bg-cyan-400 inline-block"></span><span>IP Node</span></div>
-                <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-yellow-500 inline-block"></span><span>Merchant Target</span></div>
-                <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-orange-400 inline-block"></span><span>Country Nodes</span></div>
-            </div>
-
-            <!-- Help banner -->
-            <div class="absolute top-16 right-4 p-2 bg-indigo-500/10 border border-indigo-500/20 text-indigo-300 rounded text-[9px] backdrop-blur z-10 flex items-center gap-1">
-                <i data-lucide="info" class="w-3.5 h-3.5"></i> Click any node to pull local 2-hop graph
-            </div>
-        </section>
-
-        <!-- RIGHT COLUMN: FRAUD DETAILS PANEL & EXPLAINABLE SAR COPILOT (3 cols) -->
-        <section id="detail-panel" class="col-span-3 flex flex-col h-full overflow-hidden glass-panel rounded-xl">
-            <!-- Details Header -->
-            <div class="p-4 border-b border-slate-800 bg-[#0d172a]/55">
-                <div class="flex items-center space-x-2">
-                    <i data-lucide="eye" class="w-4.5 h-4.5 text-rose-500"></i>
-                    <h2 class="text-sm font-semibold text-slate-200">Network Risk Inspector</h2>
-                </div>
-            </div>
-
-            <!-- Details Scroll Area -->
-            <div class="flex-1 overflow-y-auto p-4 space-y-4">
-                <!-- Active Transaction Overview Card -->
-                <div id="inspect-no-selection" class="text-center py-20 text-slate-500 text-xs">
-                    <i data-lucide="search" class="w-8 h-8 mx-auto mb-2 text-slate-600 animate-pulse"></i>
-                    <p>Select a transaction from the streaming feed or click a graph node to inspect network threat details.</p>
-                </div>
-
-                <div id="inspect-content" class="hidden space-y-4">
-                    <!-- Tx Info Card -->
-                    <div class="p-4 rounded-xl bg-slate-900/60 border border-slate-850 space-y-2.5">
-                        <div class="flex justify-between items-start">
-                            <div>
-                                <span class="text-[10px] text-slate-400 block font-mono">TRANSACTION ID</span>
-                                <strong id="inspect-tx-id" class="text-sm text-white font-mono">txn_123</strong>
-                            </div>
-                            <span id="inspect-risk-badge" class="px-2 py-0.5 rounded text-[10px] font-bold">Critical</span>
-                        </div>
-
-                        <div class="grid grid-cols-2 gap-2 text-xs">
-                            <div>
-                                <span class="text-[9px] text-slate-500 block">SENDER</span>
-                                <span id="inspect-sender" class="font-mono text-slate-200">acct_101</span>
-                            </div>
-                            <div>
-                                <span class="text-[9px] text-slate-500 block">RECEIVER</span>
-                                <span id="inspect-receiver" class="font-mono text-slate-200">acct_202</span>
-                            </div>
-                            <div class="mt-1">
-                                <span class="text-[9px] text-slate-500 block">AMOUNT</span>
-                                <span id="inspect-amount" class="font-semibold text-white">45,000 INR</span>
-                            </div>
-                            <div class="mt-1">
-                                <span class="text-[9px] text-slate-500 block">LOCATION</span>
-                                <span id="inspect-location" class="text-slate-200">Mumbai, IN</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- GNN & Risk Score Fusion Gauge -->
-                    <div class="p-4 rounded-xl bg-slate-900/60 border border-slate-850 space-y-2.5">
-                        <div class="flex justify-between items-center">
-                            <span class="text-xs font-semibold text-slate-300">XGBoost + GNN Fusion Score</span>
-                            <span id="inspect-risk-pct" class="text-sm font-bold text-red-500">96.0%</span>
-                        </div>
-                        <div class="w-full bg-slate-800 rounded-full h-2">
-                            <div id="inspect-risk-bar" class="bg-gradient-to-r from-amber-500 to-red-600 h-2 rounded-full" style="width: 96%"></div>
-                        </div>
-                        <div class="flex justify-between text-[8px] text-slate-500">
-                            <span>LOW RISK</span>
-                            <span>CRITICAL RISK</span>
-                        </div>
-                    </div>
-
-                    <!-- Detected Laundering Typologies -->
-                    <div class="space-y-1.5">
-                        <h3 class="text-xs font-semibold text-slate-400">Inferred Laundering Typologies</h3>
-                        <div id="inspect-typologies-list" class="space-y-1">
-                            <!-- Typology cards -->
-                        </div>
-                    </div>
-
-                    <!-- Explainable AI Factors -->
-                    <div class="space-y-1.5">
-                        <h3 class="text-xs font-semibold text-slate-400">Risk Attribution Factors</h3>
-                        <ul id="inspect-explanations-list" class="space-y-1 text-[11px] text-slate-300 list-inside list-disc">
-                            <!-- Explanation bullets -->
-                        </ul>
-                    </div>
-
-                    <!-- Compliance Action Card -->
-                    <div id="compliance-sar-button-card" class="p-3 rounded-xl bg-indigo-500/10 border border-indigo-500/20 space-y-2">
-                        <div class="flex items-center gap-2">
-                            <i data-lucide="file-text" class="w-4 h-4 text-indigo-400"></i>
-                            <h4 class="text-xs font-semibold text-indigo-300">Regulator SAR Copilot</h4>
-                        </div>
-                        <p class="text-[10px] text-slate-400 leading-normal">Our system has compiled graph and behavioral evidence for compliance drafts.</p>
-                        <button onclick="openSarReportModal()" class="w-full py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded text-xs font-semibold transition flex items-center justify-center gap-1.5">
-                            <i data-lucide="cpu" class="w-3.5 h-3.5"></i> Inspect Regulatory SAR Draft
-                        </button>
-                    </div>
-                </div>
-            </div>
-        </section>
-    </main>
-
-    <!-- MODAL FOR SUSPICIOUS ACTIVITY REPORT (SAR) -->
-    <div id="sar-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
-        <div class="w-full max-w-3xl h-[85vh] bg-[#0c1426] border border-slate-800 rounded-2xl flex flex-col overflow-hidden shadow-2xl">
-            <!-- Modal Header -->
-            <div class="p-4 border-b border-slate-800 flex justify-between items-center bg-[#0e172a]">
-                <div class="flex items-center gap-2">
-                    <i data-lucide="file-check" class="w-5 h-5 text-indigo-400"></i>
-                    <h2 class="text-base font-bold text-white">FinCEN SAR Draft (Suspicious Activity Report)</h2>
-                </div>
-                <button onclick="closeSarReportModal()" class="p-1 text-slate-400 hover:text-white rounded hover:bg-slate-800 transition">
-                    <i data-lucide="x" class="w-5 h-5"></i>
-                </button>
-            </div>
-
-            <!-- Modal Content (Report text) -->
-            <div class="flex-1 overflow-y-auto p-6 font-mono text-xs text-indigo-100 bg-[#070b13] select-text">
-                <pre id="sar-report-text" class="whitespace-pre-wrap leading-relaxed">Loading SAR report draft...</pre>
-            </div>
-
-            <!-- Modal Footer -->
-            <div class="p-4 border-t border-slate-800 bg-[#0e172a] flex justify-between items-center">
-                <span class="text-[10px] text-slate-500">Form 111 - Financial Intelligence Unit Draft</span>
-                <div class="flex gap-2">
-                    <button onclick="copySarReport()" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold rounded-lg flex items-center gap-1.5 transition">
-                        <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copy to Clipboard
-                    </button>
-                    <button onclick="downloadSarReport()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold rounded-lg flex items-center gap-1.5 transition">
-                        <i data-lucide="download" class="w-3.5 h-3.5"></i> Download report (.md)
-                    </button>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- MAIN DASHBOARD LOGIC AND WEB CONNECTION SCRIPT -->
-    <script>
-        let ws;
-        let recentTransactions = [];
-        let filteredTransactions = [];
-        let selectedTxn = null;
-        let selectedFilter = 'ALL';
-        let cyInstance = null;
-
-        // Initialize Icons
-        lucide.createIcons();
-
-        // Connect WebSocket
-        function connectWebSocket() {
-            const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-            const wsUrl = `${wsProtocol}//${window.location.host}/ws/live-stream`;
+        // Custom simple markdown formatter helper for Agent responses
+        function formatMarkdown(text) {
+            if (!text) return "";
+            let html = text;
             
-            console.log(`Connecting to WebSocket: ${wsUrl}`);
-            ws = new WebSocket(wsUrl);
-
-            ws.onopen = () => {
-                console.log('WS Connection established.');
-            };
-
-            ws.onmessage = (event) => {
-                const data = JSON.parse(event.data);
-                console.log('New live transaction received:', data);
-                handleNewTransaction(data);
-            };
-
-            ws.onclose = () => {
-                console.warn('WS Connection lost. Retrying in 3 seconds...');
-                setTimeout(connectWebSocket, 3000);
-            };
-
-            ws.onerror = (error) => {
-                console.error('WS Connection error:', error);
-            };
+            // Headings
+            html = html.replace(/^### (.*$)/gim, '<h3 class="text-sm font-bold text-indigo-300 mt-2 mb-1">$1</h3>');
+            html = html.replace(/^## (.*$)/gim, '<h2 class="text-base font-bold text-indigo-400 mt-3 mb-1.5">$1</h2>');
+            html = html.replace(/^# (.*$)/gim, '<h1 class="text-lg font-bold text-white mt-4 mb-2">$1</h1>');
+            
+            // Bold
+            html = html.replace(/\*\*(.*?)\*\*/g, '<strong class="text-white font-semibold">$1</strong>');
+            
+            // Bullet lists
+            html = html.replace(/^\- (.*$)/gim, '<li class="ml-4 list-disc text-slate-300 py-0.5">$1</li>');
+            
+            // Monospace code lines
+            html = html.replace(/`(.*?)`/g, '<code class="bg-[#0b1323] px-1.5 py-0.5 rounded font-mono text-cyan-400 text-[10px]">$1</code>');
+            
+            // Line breaks
+            html = html.replace(/\n/g, '<br />');
+            
+            return html;
         }
 
-        // Handle transaction from streaming socket
-        function handleNewTransaction(txn) {
-            // Unshift to recent list
-            recentTransactions.unshift(txn);
+        function App() {
+            // Main views: 'graph' or 'rules'
+            const [engineMode, setEngineMode] = useState("graph");
+            const [wsConnected, setWsConnected] = useState(false);
             
-            // Limit to 200 items in buffer
-            if (recentTransactions.length > 200) {
-                recentTransactions.pop();
-            }
-
-            renderFeedList();
+            // Live risk transaction feed
+            const [recentTransactions, setRecentTransactions] = useState([]);
+            const [selectedTxn, setSelectedTxn] = useState(null);
             
-            // Auto-select if it is critical/high risk to highlight immediately
-            if (txn.risk_score > 0.4) {
-                inspectTransaction(txn.transaction_id);
-            }
-        }
+            // Agent Conversational States
+            const [messages, setMessages] = useState([
+                {
+                    role: "system",
+                    content: "### MuleNet Intelligence Terminal Initiated\n\nI have indexed the **IBM Anti-Money Laundering benchmark dataset** and populated the dynamic NetworkX multi-digraph. GNN feature extraction models are trained and fully operational.\n\nUse the suggestion chips below or ask me questions in natural language. I will decide which graph search tools to call and explain my findings."
+                }
+            ]);
+            const [inputMessage, setInputMessage] = useState("");
+            const [chatLoading, setChatLoading] = useState(false);
+            
+            // Graph Data States from scan/investigate tools
+            const [ringsList, setRingsList] = useState([]);
+            const [selectedRing, setSelectedRing] = useState(null);
+            const [accountsFlaggedCount, setAccountsFlaggedCount] = useState(0);
+            const [amountTracedSum, setAmountTracedSum] = useState(0);
+            const [rolesPayload, setRolesPayload] = useState(null);
+            
+            // Rule Engine Scan payload
+            const [ruleScanResult, setRuleScanResult] = useState(null);
+            const [ruleScanLoading, setRuleScanLoading] = useState(false);
+            
+            // Simulation Controls
+            const [simActive, setSimActive] = useState(false);
+            
+            // Modal for SAR compliance narrative
+            const [sarModalOpen, setSarModalOpen] = useState(false);
+            const [sarReportText, setSarReportText] = useState("");
+            const [sarLoading, setSarLoading] = useState(false);
 
-        // Fetch recent transactions initially via REST
-        async function fetchInitialTransactions() {
-            try {
-                const response = await fetch('/api/transactions?limit=100');
-                recentTransactions = await response.json();
-                console.log(`Loaded ${recentTransactions.length} historical transactions.`);
-                renderFeedList();
+            const chatEndRef = useRef(null);
+            const cyRef = useRef(null);
+            const wsRef = useRef(null);
+
+            // Scroll to bottom of chat
+            useEffect(() => {
+                chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
+            }, [messages]);
+
+            // Initialize WebSocket Connection for livestream
+            useEffect(() => {
+                const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+                const wsUrl = `${protocol}//${window.location.host}/ws/live-stream`;
                 
-                // If there are transactions, auto-inspect the first high-risk one
-                const firstHigh = recentTransactions.find(t => t.risk_score > 0.5);
-                if (firstHigh) {
-                    inspectTransaction(firstHigh.transaction_id);
-                } else if (recentTransactions.length > 0) {
-                    inspectTransaction(recentTransactions[0].transaction_id);
-                }
-            } catch (err) {
-                console.error('Error fetching transactions:', err);
-            }
-        }
-
-        // Render streaming feed list
-        function renderFeedList() {
-            const feedContainer = document.getElementById('tx-feed-list');
-            document.getElementById('tx-counter').innerText = `${recentTransactions.length} txns`;
-
-            if (recentTransactions.length === 0) {
-                feedContainer.innerHTML = `<div class="text-center py-10 text-slate-500 text-xs">No active transactions.</div>`;
-                return;
-            }
-
-            // Apply selected filter
-            if (selectedFilter === 'ALL') {
-                filteredTransactions = recentTransactions;
-            } else {
-                filteredTransactions = recentTransactions.filter(t => t.risk_level === selectedFilter);
-            }
-
-            let html = '';
-            filteredTransactions.forEach(t => {
-                // Determine styling based on risk
-                let riskColorClass = 'bg-slate-800 text-slate-400 border border-slate-700';
-                let borderLeftClass = 'border-l-4 border-l-slate-700';
-                let amountClass = 'text-white';
-                
-                if (t.risk_level === 'Critical') {
-                    riskColorClass = 'bg-red-500/25 border border-red-500/30 text-red-400 glow-red animate-pulse';
-                    borderLeftClass = 'border-l-4 border-l-red-500';
-                    amountClass = 'text-red-400 font-semibold';
-                } else if (t.risk_level === 'High') {
-                    riskColorClass = 'bg-orange-500/20 border border-orange-500/30 text-orange-400';
-                    borderLeftClass = 'border-l-4 border-l-orange-500';
-                    amountClass = 'text-orange-300 font-medium';
-                } else if (t.risk_level === 'Medium') {
-                    riskColorClass = 'bg-yellow-500/20 border border-yellow-500/30 text-yellow-400';
-                    borderLeftClass = 'border-l-4 border-l-yellow-500';
-                } else if (t.risk_level === 'Low') {
-                    borderLeftClass = 'border-l-4 border-l-emerald-500';
-                }
-
-                const isSelected = selectedTxn && selectedTxn.transaction_id === t.transaction_id;
-                const activeBG = isSelected ? 'bg-slate-800/80 border border-slate-700' : 'bg-slate-900/30 hover:bg-slate-800/40 border border-transparent';
-
-                const tsDate = new Date(t.timestamp);
-                const timeStr = tsDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-
-                html += `
-                    <div onclick="inspectTransaction('${t.transaction_id}')" class="p-3 rounded-lg cursor-pointer transition flex flex-col space-y-1.5 ${activeBG} ${borderLeftClass}">
-                        <div class="flex justify-between items-center">
-                            <span class="text-[10px] text-slate-400 font-mono font-semibold">${t.transaction_id.substring(0, 14)}</span>
-                            <span class="text-[9px] px-1.5 py-0.5 rounded-full font-bold ${riskColorClass}">${t.risk_level}</span>
-                        </div>
-                        <div class="flex justify-between text-xs items-center">
-                            <div class="flex items-center space-x-1 font-mono text-[10px] text-slate-300">
-                                <span>${t.sender}</span>
-                                <i data-lucide="arrow-right" class="w-3 h-3 text-slate-500 inline-block"></i>
-                                <span>${t.receiver}</span>
-                            </div>
-                            <span class="${amountClass} font-mono">${t.amount.toLocaleString()} ${t.currency}</span>
-                        </div>
-                        <div class="flex justify-between text-[9px] text-slate-500">
-                            <span>Loc: ${t.location || 'Unknown'}</span>
-                            <span>${timeStr}</span>
-                        </div>
-                    </div>
-                `;
-            });
-
-            feedContainer.innerHTML = html;
-            lucide.createIcons();
-        }
-
-        // Apply filters
-        function filterFeed(filterLevel) {
-            selectedFilter = filterLevel;
-            ['ALL', 'Critical', 'High', 'Medium', 'Low'].forEach(f => {
-                const btn = document.getElementById(`filter-${f}`);
-                if (f === filterLevel) {
-                    btn.className = 'px-2.5 py-1 rounded bg-indigo-600 text-white font-medium';
-                } else {
-                    btn.className = 'px-2.5 py-1 rounded bg-slate-800 text-slate-400 hover:text-slate-200 font-medium';
-                }
-            });
-            renderFeedList();
-        }
-
-        // Inspect specific transaction
-        function inspectTransaction(txnId) {
-            const txn = recentTransactions.find(t => t.transaction_id === txnId);
-            if (!txn) return;
-
-            selectedTxn = txn;
-            renderFeedList();
-
-            // Toggle panels
-            document.getElementById('inspect-no-selection').classList.add('hidden');
-            document.getElementById('inspect-content').classList.remove('hidden');
-
-            // Set Details fields
-            document.getElementById('inspect-tx-id').innerText = txn.transaction_id;
-            document.getElementById('inspect-sender').innerText = txn.sender;
-            document.getElementById('inspect-receiver').innerText = txn.receiver;
-            document.getElementById('inspect-amount').innerText = `${txn.amount.toLocaleString()} ${txn.currency}`;
-            document.getElementById('inspect-location').innerText = `${txn.location || 'Unknown'}`;
-            
-            // Risk Level Badge
-            const badge = document.getElementById('inspect-risk-badge');
-            badge.innerText = txn.risk_level;
-            badge.className = 'px-2 py-0.5 rounded text-[10px] font-bold ';
-            
-            const probPct = Math.round(txn.risk_score * 100.0);
-            document.getElementById('inspect-risk-pct').innerText = `${probPct}%`;
-            
-            const riskBar = document.getElementById('inspect-risk-bar');
-            riskBar.style.width = `${probPct}%`;
-
-            if (txn.risk_level === 'Critical') {
-                badge.classList.add('bg-red-500/20', 'text-red-400', 'border', 'border-red-500/35');
-                document.getElementById('inspect-risk-pct').className = 'text-sm font-bold text-red-500';
-                riskBar.className = 'bg-gradient-to-r from-orange-500 to-red-600 h-2 rounded-full';
-            } else if (txn.risk_level === 'High') {
-                badge.classList.add('bg-orange-500/25', 'text-orange-400', 'border', 'border-orange-500/35');
-                document.getElementById('inspect-risk-pct').className = 'text-sm font-bold text-orange-400';
-                riskBar.className = 'bg-gradient-to-r from-yellow-500 to-orange-500 h-2 rounded-full';
-            } else if (txn.risk_level === 'Medium') {
-                badge.classList.add('bg-yellow-500/20', 'text-yellow-400', 'border', 'border-yellow-500/35');
-                document.getElementById('inspect-risk-pct').className = 'text-sm font-bold text-yellow-400';
-                riskBar.className = 'bg-gradient-to-r from-indigo-500 to-yellow-500 h-2 rounded-full';
-            } else {
-                badge.classList.add('bg-slate-800', 'text-slate-400', 'border', 'border-slate-700');
-                document.getElementById('inspect-risk-pct').className = 'text-sm font-bold text-slate-400';
-                riskBar.className = 'bg-emerald-500 h-2 rounded-full';
-            }
-
-            // Inferred Typologies
-            const typList = document.getElementById('inspect-typologies-list');
-            if (txn.typologies && txn.typologies.length > 0) {
-                let typHtml = '';
-                txn.typologies.forEach(t => {
-                    const badgeClass = t.risk_tier === 'Critical' ? 'bg-red-500/10 text-red-400 border border-red-500/30' : 'bg-orange-500/10 text-orange-400 border border-orange-500/30';
-                    typHtml += `
-                        <div class="p-2.5 rounded-lg bg-slate-900 border border-slate-800 space-y-1">
-                            <div class="flex justify-between items-center">
-                                <strong class="text-[11px] text-slate-200">${t.typology}</strong>
-                                <span class="text-[8px] px-1.5 py-0.5 rounded ${badgeClass}">${t.risk_tier}</span>
-                            </div>
-                            <p class="text-[10px] text-slate-400 leading-normal">${t.description}</p>
-                        </div>
-                    `;
-                });
-                typList.innerHTML = typHtml;
-            } else {
-                typList.innerHTML = `<div class="p-2 text-center text-slate-500 text-[10px] border border-dashed border-slate-800 rounded bg-slate-950/20">No matching criminal typologies detected.</div>`;
-            }
-
-            // Explainable AI Factors
-            const expList = document.getElementById('inspect-explanations-list');
-            if (txn.explanations && txn.explanations.length > 0) {
-                let expHtml = '';
-                txn.explanations.forEach(e => {
-                    expHtml += `<li>${e}</li>`;
-                });
-                expList.innerHTML = expHtml;
-            } else {
-                expList.innerHTML = `<li class="text-slate-500">No anomalous risk attributions flags raised.</li>`;
-            }
-
-            // Show compliance box if risk >= 0.50
-            const complianceBtn = document.getElementById('compliance-sar-button-card');
-            if (txn.risk_score >= 0.50) {
-                complianceBtn.classList.remove('hidden');
-            } else {
-                complianceBtn.classList.add('hidden');
-            }
-
-            // Load Subgraph for visualizer
-            loadSubgraphForNode(txn.sender);
-        }
-
-        // Fetch Subgraph for active node and render in Cytoscape.js
-        async function loadSubgraphForNode(nodeId) {
-            try {
-                const response = await fetch(`/api/subgraph/${nodeId}?k=2`);
-                if (!response.ok) return;
-                
-                const subgraphData = await response.json();
-                console.log(`Fetched subgraph for ${nodeId}: ${subgraphData.nodes.length} nodes, ${subgraphData.edges.length} edges.`);
-                renderCytoscapeGraph(subgraphData);
-            } catch (err) {
-                console.error('Error fetching node subgraph:', err);
-            }
-        }
-
-        // Render Cytoscape network map
-        function renderCytoscapeGraph(subgraph) {
-            // Map nodes
-            const cyNodes = subgraph.nodes.map(n => {
-                let label = n.id;
-                let shape = 'ellipse';
-                let color = '#3b82f6'; // default account blue
-                let size = 26;
-                let borderWidth = 0;
-                let borderColor = '#fff';
-
-                if (n.type === 'Account') {
-                    if (n.is_mule) {
-                        color = '#ef4444'; // Red for mule
-                        borderColor = '#ffffff';
-                        borderWidth = 2;
-                        label = `${n.id}\n[MULE: ${n.mule_typology}]`;
-                        size = 32;
-                    } else {
-                        color = '#3b82f6';
-                        label = `${n.id}\n(Account)`;
-                    }
-                } else if (n.type === 'Device') {
-                    shape = 'rectangle';
-                    color = '#a855f7'; // Purple
-                    label = `${n.device_hash || n.id}\n(Device)`;
-                    size = 22;
-                } else if (n.type === 'IP') {
-                    shape = 'diamond';
-                    color = '#22d3ee'; // Cyan IP
-                    label = `${n.id}\n(IP)`;
-                    size = 22;
-                } else if (n.type === 'Merchant') {
-                    shape = 'ellipse';
-                    color = '#64748b'; // Slate gray merchant
-                    label = `${n.id}\n(Merchant)`;
-                } else if (n.type === 'Country') {
-                    shape = 'hexagon';
-                    color = '#fb923c'; // Orange country
-                    label = `${n.id}\n(Country)`;
-                    size = 28;
-                } else if (n.type === 'Location') {
-                    shape = 'triangle';
-                    color = '#eab308'; // Yellow location
-                    label = `${n.id}\n(Location)`;
-                }
-
-                return {
-                    data: {
-                        id: n.id,
-                        label: label,
-                        type: n.type,
-                        is_mule: n.is_mule
-                    },
-                    style: {
-                        'background-color': color,
-                        'shape': shape,
-                        'width': size,
-                        'height': size,
-                        'border-width': borderWidth,
-                        'border-color': borderColor,
-                        'color': '#cbd5e1',
-                        'font-size': '8px',
-                        'text-wrap': 'wrap',
-                        'text-valign': 'bottom',
-                        'text-margin-y': 5
-                    }
-                };
-            });
-
-            // Map edges
-            const cyEdges = subgraph.edges.map(e => {
-                let color = '#475569';
-                let width = 1.5;
-                let label = '';
-                let lineStyle = 'solid';
-                
-                if (e.type === 'TRANSFERRED_TO') {
-                    color = e.amount > 50000 ? '#f43f5e' : '#fda4af'; // Bold red for large txn, pink for small
-                    width = e.amount > 50000 ? 3.0 : 2.0;
-                    label = `${e.amount.toLocaleString()} ${e.currency}`;
-                } else if (e.type === 'LOGGED_IN_WITH') {
-                    lineStyle = 'dashed';
-                    color = '#7c3aed'; // Purple
-                } else if (e.type === 'LOCATED_IN') {
-                    lineStyle = 'dotted';
-                    color = '#d97706';
-                }
-
-                return {
-                    data: {
-                        id: `${e.source}-${e.target}-${e.key || Math.random()}`,
-                        source: e.source,
-                        target: e.target,
-                        label: label,
-                        type: e.type
-                    },
-                    style: {
-                        'line-color': color,
-                        'width': width,
-                        'line-style': lineStyle,
-                        'target-arrow-shape': 'triangle',
-                        'target-arrow-color': color,
-                        'curve-style': 'bezier',
-                        'font-size': '7px',
-                        'color': '#94a3b8',
-                        'text-background-opacity': 0.8,
-                        'text-background-color': '#070b13',
-                        'text-background-padding': '2px',
-                        'text-background-shape': 'roundrectangle'
-                    }
-                };
-            });
-
-            // Destroy existing cytoscape graph instance to prevent memory leak
-            if (cyInstance) {
-                cyInstance.destroy();
-            }
-
-            // Initialize cytoscape
-            cyInstance = cytoscape({
-                container: document.getElementById('cy'),
-                elements: [...cyNodes, ...cyEdges],
-                style: [
-                    {
-                        selector: 'node',
-                        style: {
-                            'content': 'data(label)',
-                            'text-valign': 'center',
-                            'color': 'white',
-                            'text-outline-width': 1,
-                            'text-outline-color': '#000',
-                            'background-color': '#475569'
+                const connect = () => {
+                    const ws = new WebSocket(wsUrl);
+                    wsRef.current = ws;
+                    
+                    ws.onopen = () => {
+                        setWsConnected(true);
+                        console.log("WebSocket stream connected.");
+                    };
+                    
+                    ws.onmessage = (event) => {
+                        const txn = JSON.parse(event.data);
+                        setRecentTransactions(prev => {
+                            const updated = [txn, ...prev];
+                            return updated.slice(0, 150); // cache limit
+                        });
+                        
+                        // Auto-inspect if high/critical
+                        if (txn.risk_score > 0.4) {
+                            setSelectedTxn(txn);
+                            loadSubgraph(txn.sender);
                         }
-                    },
-                    {
-                        selector: 'edge',
-                        style: {
-                            'label': 'data(label)',
-                            'curve-style': 'bezier',
-                            'target-arrow-shape': 'triangle'
-                        }
-                    }
-                ],
-                layout: {
-                    name: 'cose',
-                    animate: false,
-                    padding: 30,
-                    nodeRepulsion: function( node ){ return 4096; },
-                    idealEdgeLength: function( edge ){ return 64; }
-                }
-            });
-
-            // Setup node click event
-            cyInstance.on('tap', 'node', function(evt){
-                const node = evt.target;
-                const nodeId = node.id();
-                console.log(`Graph node selected: ${nodeId}`);
+                    };
+                    
+                    ws.onclose = () => {
+                        setWsConnected(false);
+                        console.log("WebSocket disconnected, retrying...");
+                        setTimeout(connect, 3000);
+                    };
+                };
                 
-                // If it is an account node, we inspect it or pull adjacent subgraph
-                const nodeType = node.data('type');
-                if (nodeType === 'Account') {
-                    // Check if we have transactions involving this account in recent feed
-                    const matchingTx = recentTransactions.find(t => t.sender === nodeId || t.receiver === nodeId);
-                    if (matchingTx) {
-                        inspectTransaction(matchingTx.transaction_id);
-                    } else {
-                        // Dynamically pull its context
-                        loadSubgraphForNode(nodeId);
+                connect();
+                
+                // Fetch initial feed list
+                fetch("/api/transactions?limit=60")
+                    .then(res => res.json())
+                    .then(data => {
+                        setRecentTransactions(data);
+                        if (data.length > 0) {
+                            setSelectedTxn(data[0]);
+                            loadSubgraph(data[0].sender);
+                        }
+                    });
+                    
+                return () => wsRef.current?.close();
+            }, []);
+
+            // Cytoscape recetener
+            const recenterGraph = () => {
+                if (cyRef.current) {
+                    cyRef.current.layout({
+                        name: "cose",
+                        animate: true,
+                        padding: 30
+                    }).run();
+                }
+            };
+
+            // Pull node subgraph
+            const loadSubgraph = (nodeId) => {
+                fetch(`/api/subgraph/${nodeId}?k=2`)
+                    .then(res => {
+                        if (!res.ok) throw new Error("Subgraph not found");
+                        return res.json();
+                    })
+                    .then(data => {
+                        renderCytoscape(data);
+                    })
+                    .catch(err => console.error("Subgraph error:", err));
+            };
+
+            // Render Cytoscape Graph
+            const renderCytoscape = (subgraph) => {
+                const cyContainer = document.getElementById("cy-canvas");
+                if (!cyContainer) return;
+                
+                const cyNodes = subgraph.nodes.map(n => {
+                    let label = n.id;
+                    let shape = "ellipse";
+                    let color = "#3b82f6"; // Blue account
+                    let size = 25;
+                    let borderWidth = 0;
+                    let borderColor = "#fff";
+
+                    // Determine formatting by type or mule status
+                    if (n.type === "Account") {
+                        if (n.is_mule) {
+                            color = "#f59e0b"; // Mule: amber
+                            borderColor = "#ef4444";
+                            borderWidth = 1.5;
+                            label = `${n.id}\n(MULE)`;
+                            size = 28;
+                        }
+                        
+                        // Check if labeled as controller in active roles payload
+                        if (rolesPayload) {
+                            const isCtrl = rolesPayload.controllers.some(c => c.account === n.id);
+                            if (isCtrl) {
+                                color = "#ef4444"; // Controller: red
+                                label = `${n.id}\n[CONTROLLER]`;
+                                size = 32;
+                                borderWidth = 2;
+                                borderColor = "#fff";
+                            }
+                        }
+                    } else if (n.type === "Device") {
+                        shape = "rectangle";
+                        color = "#a855f7"; // Purple
+                        label = `${n.device_hash || n.id}\n(Device)`;
+                        size = 20;
+                    } else if (n.type === "IP") {
+                        shape = "diamond";
+                        color = "#06b6d4"; // Cyan
+                        label = `${n.id}\n(IP)`;
+                        size = 20;
+                    } else if (n.type === "Country") {
+                        shape = "hexagon";
+                        color = "#f97316"; // Orange country
+                        label = `${n.id}\n(Country)`;
+                        size = 26;
+                    } else if (n.type === "Location") {
+                        shape = "triangle";
+                        color = "#eab308"; // Yellow
+                        label = `${n.id}`;
                     }
-                } else {
-                    loadSubgraphForNode(nodeId);
+
+                    return {
+                        data: { id: n.id, label, type: n.type },
+                        style: {
+                            "background-color": color,
+                            "shape": shape,
+                            "width": size,
+                            "height": size,
+                            "border-width": borderWidth,
+                            "border-color": borderColor,
+                            "color": "#cbd5e1",
+                            "font-size": "8px",
+                            "text-wrap": "wrap",
+                            "text-valign": "bottom",
+                            "text-margin-y": 4
+                        }
+                    };
+                });
+
+                const cyEdges = subgraph.edges.map(e => {
+                    let color = "#475569";
+                    let width = 1.5;
+                    let lineStyle = "solid";
+                    let label = "";
+
+                    if (e.type === "TRANSFERRED_TO") {
+                        color = e.amount > 500000 ? "#ef4444" : "#fda4af";
+                        width = e.amount > 500000 ? 3.0 : 1.8;
+                        label = `₹${(e.amount / 100000).toFixed(1)}L`;
+                    } else if (e.type === "LOGGED_IN_WITH") {
+                        lineStyle = "dashed";
+                        color = "#7c3aed";
+                    } else if (e.type === "LOCATED_IN") {
+                        lineStyle = "dotted";
+                        color = "#b45309";
+                    }
+
+                    return {
+                        data: {
+                            id: `${e.source}-${e.target}-${e.key || Math.random()}`,
+                            source: e.source,
+                            target: e.target,
+                            label
+                        },
+                        style: {
+                            "line-color": color,
+                            "width": width,
+                            "line-style": lineStyle,
+                            "target-arrow-shape": "triangle",
+                            "target-arrow-color": color,
+                            "curve-style": "bezier",
+                            "font-size": "7px",
+                            "color": "#94a3b8",
+                            "text-background-opacity": 0.8,
+                            "text-background-color": "#070b13",
+                            "text-background-padding": "1px",
+                            "text-background-shape": "roundrectangle"
+                        }
+                    };
+                });
+
+                if (cyRef.current) {
+                    cyRef.current.destroy();
                 }
-            });
-        }
 
-        function relayoutGraph() {
-            if (cyInstance) {
-                cyInstance.layout({
-                    name: 'cose',
-                    animate: true,
-                    padding: 30
-                }).run();
-            }
-        }
+                cyRef.current = cytoscape({
+                    container: cyContainer,
+                    elements: [...cyNodes, ...cyEdges],
+                    style: [
+                        {
+                            selector: "node",
+                            style: {
+                                "content": "data(label)",
+                                "text-valign": "center",
+                                "color": "white"
+                            }
+                        },
+                        {
+                            selector: "edge",
+                            style: {
+                                "label": "data(label)",
+                                "curve-style": "bezier",
+                                "target-arrow-shape": "triangle"
+                            }
+                        }
+                    ],
+                    layout: {
+                        name: "cose",
+                        animate: false,
+                        padding: 30
+                    }
+                });
 
-        // Trigger hackathon showcase demo
-        async function triggerDemo() {
-            const btn = document.getElementById('btn-trigger-demo');
-            btn.disabled = true;
-            btn.innerHTML = `<i data-lucide="loader" class="w-3.5 h-3.5 animate-spin"></i> Demo Sim Active...`;
-            lucide.createIcons();
+                cyRef.current.on("tap", "node", (evt) => {
+                    const node = evt.target;
+                    const id = node.id();
+                    const type = node.data("type");
+                    if (type === "Account") {
+                        // Find matching txn in feed
+                        const match = recentTransactions.find(t => t.sender === id || t.receiver === id);
+                        if (match) setSelectedTxn(match);
+                        loadSubgraph(id);
+                    } else {
+                        loadSubgraph(id);
+                    }
+                });
+            };
 
-            try {
-                const response = await fetch('/api/demo/trigger', { method: 'POST' });
-                const res = await response.json();
-                console.log('Demo stream triggered:', res);
-            } catch (err) {
-                console.error('Error triggering demo:', err);
-                btn.disabled = false;
-                btn.innerHTML = `<i data-lucide="play" class="w-3.5 h-3.5"></i> Run 60s Demo Showcase`;
-                lucide.createIcons();
-            }
-        }
+            // Post Chat message to Agent
+            const sendChatMessage = async (msgText) => {
+                if (!msgText.trim()) return;
+                
+                const userTurn = { role: "user", content: msgText };
+                setMessages(prev => [...prev, userTurn]);
+                setInputMessage("");
+                setChatLoading(true);
 
-        // Stop demo stream
-        async function stopDemo() {
-            try {
-                await fetch('/api/demo/stop', { method: 'POST' });
-                console.log('Demo simulation stopped.');
-                const btn = document.getElementById('btn-trigger-demo');
-                btn.disabled = false;
-                btn.innerHTML = `<i data-lucide="play" class="w-3.5 h-3.5"></i> Run 60s Demo Showcase`;
-                lucide.createIcons();
-            } catch (err) {
-                console.error('Error stopping demo:', err);
-            }
-        }
+                // Prepare history payload (last 10 turns)
+                const hist = messages
+                    .filter(m => m.role !== "system")
+                    .map(m => ({ role: m.role, content: m.content }))
+                    .slice(-10);
 
-        // SAR Report Modal Functions
-        async function openSarReportModal() {
-            if (!selectedTxn) return;
-            
-            const modal = document.getElementById('sar-modal');
-            const sarContent = document.getElementById('sar-report-text');
-            
-            modal.classList.remove('hidden');
-            sarContent.innerText = 'Extracting graph context and generating regulator-ready Suspicious Activity Report (SAR)...';
-            
-            try {
-                const response = await fetch(`/api/sar/${selectedTxn.transaction_id}`);
-                if (!response.ok) {
-                    throw new Error('SAR report not found.');
+                try {
+                    const response = await fetch("/api/chat", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ message: msgText, history: hist })
+                    });
+                    
+                    const result = await response.json();
+                    
+                    // Add agent narration to message list
+                    setMessages(prev => [...prev, { role: "assistant", content: result.response_text }]);
+                    
+                    // Process tool callbacks to sync UI graph states
+                    if (result.tool_called) {
+                        handleToolTrigger(result.tool_called, result.tool_payload);
+                    }
+                } catch (err) {
+                    console.error("Chat error:", err);
+                    setMessages(prev => [...prev, { role: "assistant", content: "Error: Could not reach agent server." }]);
+                } finally {
+                    setChatLoading(false);
                 }
-                const sarData = await response.json();
-                sarContent.innerText = sarData.sar_draft;
-            } catch (err) {
-                console.error('Error fetching SAR report:', err);
-                sarContent.innerText = `ERROR: Failed to fetch SAR draft from engine.\nDetails: ${err.message}\n\nMake sure the transaction risk exceeds 50% to trigger regulatory report generation.`;
-            }
+            };
+
+            // Handles tool triggers returned by Groq Llama agent
+            const handleToolTrigger = (toolName, payload) => {
+                console.log(`[UI] Tool trigger: ${toolName}`, payload);
+                if (toolName === "scan_network") {
+                    setRingsList(payload.rings);
+                    setAccountsFlaggedCount(payload.total_accounts_flagged);
+                    setAmountTracedSum(payload.total_amount_traced);
+                    // Load the first ring into Cytoscape
+                    if (payload.rings.length > 0) {
+                        setSelectedRing(payload.rings[0]);
+                        loadSubgraph(payload.rings[0].flagged_accounts[0]);
+                    }
+                } else if (toolName === "investigate_ring") {
+                    setSelectedRing(payload);
+                    if (payload.accounts.length > 0) {
+                        loadSubgraph(payload.accounts[0]);
+                    }
+                } else if (toolName === "classify_roles") {
+                    setRolesPayload(payload);
+                    // Rerender graph with updated roles
+                    if (payload.controllers.length > 0) {
+                        loadSubgraph(payload.controllers[0].account);
+                    }
+                }
+            };
+
+            // Run Rule Engine scan (Split-screen)
+            const executeRuleEngineScan = async () => {
+                setRuleScanLoading(true);
+                try {
+                    const response = await fetch("/api/rule-engine/scan", { method: "POST" });
+                    const result = await response.json();
+                    setRuleScanResult(result);
+                } catch (err) {
+                    console.error("Rule scan error:", err);
+                } finally {
+                    setRuleScanLoading(false);
+                }
+            };
+
+            useEffect(() => {
+                if (engineMode === "rules") {
+                    executeRuleEngineScan();
+                }
+            }, [engineMode]);
+
+            // Simulation handlers
+            const triggerDemo = async () => {
+                setSimActive(true);
+                try {
+                    await fetch("/api/demo/trigger", { method: "POST" });
+                } catch (err) {
+                    console.error(err);
+                }
+            };
+
+            const stopDemo = async () => {
+                setSimActive(false);
+                try {
+                    await fetch("/api/demo/stop", { method: "POST" });
+                } catch (err) {
+                    console.error(err);
+                }
+            };
+
+            // Fetch SAR compliant report narrative
+            const fetchSARReport = async (txnId) => {
+                setSarLoading(true);
+                setSarModalOpen(true);
+                setSarReportText("Contacting agent to compile evidence and narrative reports...");
+                
+                try {
+                    const response = await fetch(`/api/sar/${txnId}`);
+                    if (!response.ok) throw new Error("Report not generated yet.");
+                    const data = await response.json();
+                    setSarReportText(data.sar_draft);
+                } catch (err) {
+                    setSarReportText(`No default compliance SAR generated for transaction ${txnId}. Ask the agent to 'Write the investigation report' in chat.`);
+                } finally {
+                    setSarLoading(false);
+                }
+            };
+
+            return (
+                <div class="h-screen flex flex-col overflow-hidden text-slate-100">
+                    
+                    {/* MAIN NAVBAR */}
+                    <header class="h-16 px-6 flex items-center justify-between border-b border-slate-800 bg-[#0a0f1d] shrink-0">
+                        <div class="flex items-center space-x-3">
+                            <div class="w-10 h-10 rounded-lg bg-gradient-to-tr from-indigo-500 via-purple-600 to-rose-500 flex items-center justify-center shadow-lg shadow-indigo-500/20">
+                                <i data-lucide="network" class="w-6 h-6 text-white"></i>
+                            </div>
+                            <div>
+                                <h1 class="text-base font-bold tracking-tight bg-gradient-to-r from-white via-slate-200 to-indigo-300 bg-clip-text text-transparent flex items-center gap-2">
+                                    MuleNet <span class="text-[10px] px-2 py-0.5 rounded-full bg-indigo-500/20 border border-indigo-500/30 text-indigo-400 font-mono font-medium">Agentic Graph Engine</span>
+                                </h1>
+                                <p class="text-[10px] text-slate-400 font-mono">Team YVL • LICET Hackathon 2026</p>
+                            </div>
+                        </div>
+
+                        {/* SPLIT SCREEN ENGINE COMPACTION TOGGLE */}
+                        <div class="flex items-center space-x-6">
+                            <div class="flex bg-[#0e1628] border border-slate-800 rounded-lg p-0.5 text-xs font-semibold">
+                                <button 
+                                    onClick={() => setEngineMode("graph")} 
+                                    class={`px-4 py-1.5 rounded-md flex items-center gap-1.5 transition ${engineMode === "graph" ? "bg-indigo-600 text-white shadow-lg" : "text-slate-400 hover:text-white"}`}
+                                >
+                                    <i data-lucide="shield-check" class="w-4 h-4"></i> MuleNet Graph Engine
+                                </button>
+                                <button 
+                                    onClick={() => setEngineMode("rules")} 
+                                    class={`px-4 py-1.5 rounded-md flex items-center gap-1.5 transition ${engineMode === "rules" ? "bg-indigo-600 text-white shadow-lg" : "text-slate-400 hover:text-white"}`}
+                                >
+                                    <i data-lucide="database" class="w-4 h-4"></i> Baseline Rule Engine
+                                </button>
+                            </div>
+
+                            {/* DYNAMIC SCENARIO STREAMS */}
+                            <div class="flex items-center space-x-2">
+                                {!simActive ? (
+                                    <button onClick={triggerDemo} class="px-3.5 py-1.5 bg-gradient-to-r from-emerald-600 to-indigo-600 hover:from-emerald-500 hover:to-indigo-500 text-white rounded-lg text-xs font-semibold shadow-md flex items-center gap-1.5 transition duration-150">
+                                        <i data-lucide="play" class="w-3.5 h-3.5"></i> Stream Demo Ingestion
+                                    </button>
+                                ) : (
+                                    <button onClick={stopDemo} class="px-3.5 py-1.5 bg-rose-600 hover:bg-rose-500 text-white rounded-lg text-xs font-semibold shadow-md flex items-center gap-1.5 transition duration-150 animate-pulse">
+                                        <i data-lucide="square" class="w-3.5 h-3.5"></i> Stop Simulation
+                                    </button>
+                                )}
+                            </div>
+                        </div>
+                    </header>
+
+                    {/* MAIN COLUMN BODY LAYOUT */}
+                    <div class="flex-1 flex overflow-hidden">
+                        
+                        {/* LEFT COLUMN: CONVERSATIONAL AGENT CHAT PANEL (30% width) */}
+                        <aside class="w-[30%] flex flex-col border-r border-slate-800 bg-[#080d19]/80 overflow-hidden select-none shrink-0">
+                            {/* Chat Header */}
+                            <div class="p-4 border-b border-slate-800 flex items-center gap-2 bg-[#0c1223]">
+                                <i data-lucide="bot" class="w-5 h-5 text-indigo-400"></i>
+                                <div>
+                                    <h3 class="text-xs font-bold text-slate-200 uppercase tracking-wider">Investigator Copilot</h3>
+                                    <p class="text-[9px] text-slate-500">Connected to Llama3 (Groq API)</p>
+                                </div>
+                            </div>
+
+                            {/* Message Feed list */}
+                            <div class="flex-1 overflow-y-auto p-4 space-y-4 font-sans text-xs">
+                                {messages.map((m, idx) => (
+                                    <div key={idx} class={`flex flex-col space-y-1 ${m.role === "user" ? "items-end" : "items-start"}`}>
+                                        <span class="text-[9px] text-slate-500 uppercase tracking-widest px-1 font-mono">
+                                            {m.role === "user" ? "Investigator" : "MuleNet Agent"}
+                                        </span>
+                                        <div 
+                                            class={`p-3 rounded-lg leading-relaxed max-w-[90%] break-words shadow-sm ${
+                                                m.role === "user" 
+                                                    ? "bg-indigo-600/80 text-white rounded-tr-none" 
+                                                    : "bg-[#111c33]/70 border border-slate-800/85 text-slate-200 rounded-tl-none"
+                                            }`}
+                                            dangerouslySetInnerHTML={{ __html: formatMarkdown(m.content) }}
+                                        />
+                                    </div>
+                                ))}
+                                {chatLoading && (
+                                    <div class="flex items-center space-x-2 text-slate-400 font-mono italic animate-pulse">
+                                        <i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i>
+                                        <span>Agent parsing network graph...</span>
+                                    </div>
+                                )}
+                                <div ref={chatEndRef} />
+                            </div>
+
+                            {/* Chat Shortcuts / Suggestion Chips */}
+                            <div class="p-3 border-t border-slate-850 flex flex-wrap gap-1.5 bg-[#0a0f1d] shrink-0">
+                                <button 
+                                    onClick={() => sendChatMessage("Scan the transaction network for money laundering rings")}
+                                    disabled={chatLoading}
+                                    class="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded text-[9.5px] font-semibold transition border border-slate-750 flex items-center gap-1"
+                                >
+                                    <i data-lucide="search" class="w-3 h-3"></i> Scan Network
+                                </button>
+                                <button 
+                                    onClick={() => sendChatMessage("Deep investigate Ring 1")}
+                                    disabled={chatLoading}
+                                    class="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded text-[9.5px] font-semibold transition border border-slate-750 flex items-center gap-1"
+                                >
+                                    <i data-lucide="crosshair" class="w-3 h-3"></i> Investigate Ring 1
+                                </button>
+                                <button 
+                                    onClick={() => sendChatMessage("Classify the controller vs mule roles for Ring 1")}
+                                    disabled={chatLoading}
+                                    class="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded text-[9.5px] font-semibold transition border border-slate-750 flex items-center gap-1"
+                                >
+                                    <i data-lucide="users" class="w-3 h-3"></i> Classify Ring 1 Roles
+                                </button>
+                            </div>
+
+                            {/* Message Entry box */}
+                            <form 
+                                onSubmit={(e) => { e.preventDefault(); sendChatMessage(inputMessage); }}
+                                class="p-3 bg-[#0a101e] border-t border-slate-800 flex gap-2 shrink-0"
+                            >
+                                <input 
+                                    type="text"
+                                    value={inputMessage}
+                                    onChange={(e) => setInputMessage(e.target.value)}
+                                    placeholder="Ask about rings, accounts, or file a SAR..."
+                                    disabled={chatLoading}
+                                    class="flex-1 bg-[#050912] border border-slate-800 rounded-lg px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500"
+                                />
+                                <button 
+                                    type="submit" 
+                                    disabled={chatLoading}
+                                    class="p-2 bg-indigo-600 hover:bg-indigo-500 disabled:bg-slate-800 text-white rounded-lg transition"
+                                >
+                                    <i data-lucide="send" class="w-4 h-4"></i>
+                                </button>
+                            </form>
+                        </aside>
+
+                        {/* RIGHT CONTENT PANEL (70% width) */}
+                        <main class="flex-1 flex overflow-hidden bg-[#070c14]">
+
+                            {engineMode === "graph" ? (
+                                // ----------------- MODE A: DYNAMIC GRAPH VISUALIZATION & ANALYTICS -----------------
+                                <div class="flex-1 flex overflow-hidden">
+                                    
+                                    {/* MIDDLE AREA: CYTOSCAPE GRAPH VIEW */}
+                                    <div class="flex-1 flex flex-col relative overflow-hidden">
+                                        
+                                        {/* TOP STATS CARDS */}
+                                        <div class="p-4 grid grid-cols-3 gap-4 bg-[#0a0f1d]/60 border-b border-slate-850 shrink-0 z-10">
+                                            <div class="p-3 rounded-lg bg-[#0e1628]/85 border border-slate-800 flex items-center justify-between">
+                                                <div>
+                                                    <span class="text-[9px] text-slate-400 block font-mono">DETECTED RINGS</span>
+                                                    <strong class="text-xl text-amber-500 font-mono">{ringsList.length > 0 ? ringsList.length : "0 (Scan pending)"}</strong>
+                                                </div>
+                                                <i data-lucide="alert-triangle" class="w-7 h-7 text-amber-500/20"></i>
+                                            </div>
+                                            <div class="p-3 rounded-lg bg-[#0e1628]/85 border border-slate-800 flex items-center justify-between">
+                                                <div>
+                                                    <span class="text-[9px] text-slate-400 block font-mono">FLAGGED ACCOUNTS</span>
+                                                    <strong class="text-xl text-red-500 font-mono">{accountsFlaggedCount > 0 ? accountsFlaggedCount : "0"}</strong>
+                                                </div>
+                                                <i data-lucide="users" class="w-7 h-7 text-red-500/20"></i>
+                                            </div>
+                                            <div class="p-3 rounded-lg bg-[#0e1628]/85 border border-slate-800 flex items-center justify-between">
+                                                <div>
+                                                    <span class="text-[9px] text-slate-400 block font-mono">TRACED VOLUME</span>
+                                                    <strong class="text-xl text-white font-mono">
+                                                        {amountTracedSum > 0 ? `₹${(amountTracedSum / 10000000).toFixed(2)} Cr` : "₹0.00"}
+                                                    </strong>
+                                                </div>
+                                                <i data-lucide="indian-rupee" class="w-7 h-7 text-emerald-500/20"></i>
+                                            </div>
+                                        </div>
+
+                                        {/* Canvas Container */}
+                                        <div id="cy-canvas" class="flex-1 w-full h-full bg-[#05080f]"></div>
+
+                                        {/* Controls Overlay */}
+                                        <div class="absolute bottom-4 right-4 flex gap-2 z-10">
+                                            <button onClick={recenterGraph} class="px-3 py-1.5 bg-[#0e1628]/90 hover:bg-slate-800 text-slate-300 border border-slate-750 text-[10px] font-semibold rounded-lg flex items-center gap-1.5 backdrop-blur transition">
+                                                <i data-lucide="maximize" class="w-3.5 h-3.5"></i> Recenter Graph
+                                            </button>
+                                        </div>
+
+                                        {/* Graph Legend */}
+                                        <div class="absolute bottom-4 left-4 p-3 bg-[#0d1425]/90 border border-slate-800 rounded-lg text-[9px] text-slate-400 grid grid-cols-2 gap-x-4 gap-y-1.5 backdrop-blur z-10">
+                                            <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-blue-500 inline-block"></span><span>Account Node</span></div>
+                                            <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-500 border-2 border-red-500 inline-block"></span><span>Mule (Intermediary)</span></div>
+                                            <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded bg-purple-500 inline-block"></span><span>Shared Device Fingerprint</span></div>
+                                            <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 transform rotate-45 bg-cyan-400 inline-block"></span><span>IP Proxy Node</span></div>
+                                            <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-red-600 inline-block"></span><span>Ring Controller Hub</span></div>
+                                            <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-orange-400 inline-block"></span><span>Country jurisdiction</span></div>
+                                        </div>
+                                    </div>
+
+                                    {/* RIGHT AREA: FRAUD DETAILS PANEL */}
+                                    <aside class="w-[30%] border-l border-slate-800 bg-[#080d19]/80 overflow-y-auto p-4 space-y-4 select-none shrink-0 flex flex-col h-full">
+                                        <div class="flex items-center gap-2 border-b border-slate-800 pb-3">
+                                            <i data-lucide="eye" class="w-4.5 h-4.5 text-rose-500"></i>
+                                            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-200">Threat Inspector</h2>
+                                        </div>
+
+                                        {selectedTxn ? (
+                                            <div class="space-y-4 flex-1">
+                                                {/* Tx Details */}
+                                                <div class="p-3.5 rounded-lg bg-slate-900/60 border border-slate-850 space-y-2.5">
+                                                    <div class="flex justify-between items-start">
+                                                        <div>
+                                                            <span class="text-[8px] text-slate-400 block font-mono">TRANSACTION ID</span>
+                                                            <strong class="text-xs text-white font-mono">{selectedTxn.transaction_id.substring(0, 18)}</strong>
+                                                        </div>
+                                                        <span class={`px-2 py-0.5 rounded text-[9px] font-bold ${
+                                                            selectedTxn.risk_level === "Critical" 
+                                                                ? "bg-red-500/25 border border-red-500/35 text-red-400 animate-pulse glow-red"
+                                                                : selectedTxn.risk_level === "High"
+                                                                    ? "bg-orange-500/20 border border-orange-500/35 text-orange-400"
+                                                                    : "bg-slate-800 text-slate-400"
+                                                        }`}>
+                                                            {selectedTxn.risk_level}
+                                                        </span>
+                                                    </div>
+
+                                                    <div class="grid grid-cols-2 gap-2 text-[11px] font-mono">
+                                                        <div>
+                                                            <span class="text-[8px] text-slate-500 block">SENDER</span>
+                                                            <span class="text-slate-200">{selectedTxn.sender}</span>
+                                                        </div>
+                                                        <div>
+                                                            <span class="text-[8px] text-slate-500 block">RECEIVER</span>
+                                                            <span class="text-slate-200">{selectedTxn.receiver}</span>
+                                                        </div>
+                                                        <div class="mt-1">
+                                                            <span class="text-[8px] text-slate-500 block">AMOUNT</span>
+                                                            <span class="text-white font-semibold">₹{selectedTxn.amount.toLocaleString()}</span>
+                                                        </div>
+                                                        <div class="mt-1">
+                                                            <span class="text-[8px] text-slate-500 block">LOCATION</span>
+                                                            <span class="text-slate-200">{selectedTxn.location || "Mumbai"}</span>
+                                                        </div>
+                                                    </div>
+                                                </div>
+
+                                                {/* ML Fusion Gauge */}
+                                                <div class="p-3.5 rounded-lg bg-slate-900/60 border border-slate-850 space-y-2">
+                                                    <div class="flex justify-between items-center text-xs">
+                                                        <span class="font-semibold text-slate-300">GNN + XGBoost Fusion Risk</span>
+                                                        <span class="font-bold text-red-500 font-mono">{(selectedTxn.risk_score * 100).toFixed(1)}%</span>
+                                                    </div>
+                                                    <div class="w-full bg-slate-800 rounded-full h-1.5 overflow-hidden">
+                                                        <div class="bg-gradient-to-r from-orange-500 to-red-600 h-full rounded-full" style={{ width: `${selectedTxn.risk_score * 100}%` }}></div>
+                                                    </div>
+                                                </div>
+
+                                                {/* Typologies */}
+                                                <div class="space-y-2">
+                                                    <h3 class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Inferred Typologies</h3>
+                                                    {selectedTxn.typologies && selectedTxn.typologies.length > 0 ? (
+                                                        selectedTxn.typologies.map((t, idx) => (
+                                                            <div key={idx} class="p-3 rounded-lg bg-slate-950 border border-slate-800 space-y-1">
+                                                                <div class="flex justify-between items-center">
+                                                                    <strong class="text-xs text-indigo-300">{t.typology}</strong>
+                                                                    <span class="text-[8px] px-1.5 py-0.5 rounded bg-red-500/10 text-red-400 border border-red-500/30 font-bold">{t.risk_tier}</span>
+                                                                </div>
+                                                                <p class="text-[10px] text-slate-400 leading-relaxed">{t.description}</p>
+                                                            </div>
+                                                        ))
+                                                    ) : (
+                                                        <div class="p-3 text-center text-slate-500 text-[10px] border border-dashed border-slate-800 rounded bg-slate-950/20">
+                                                            No matches found. Run full graph scan.
+                                                        </div>
+                                                    )}
+                                                </div>
+
+                                                {/* Compliance SAR generation button */}
+                                                {selectedTxn.risk_score >= 0.4 && (
+                                                    <div class="p-3 rounded-lg bg-indigo-500/10 border border-indigo-500/20 space-y-2 mt-auto">
+                                                        <div class="flex items-center gap-1.5">
+                                                            <i data-lucide="file-text" class="w-4 h-4 text-indigo-400"></i>
+                                                            <h4 class="text-xs font-semibold text-indigo-300">Compliance SAR Draft</h4>
+                                                        </div>
+                                                        <p class="text-[9.5px] text-slate-400 leading-normal">Compiled topological and behavioural evidence is ready for automatic SAR drafting.</p>
+                                                        <button 
+                                                            onClick={() => fetchSARReport(selectedTxn.transaction_id)}
+                                                            class="w-full py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded text-[11px] font-bold transition flex items-center justify-center gap-1.5"
+                                                        >
+                                                            <i data-lucide="cpu" class="w-3.5 h-3.5"></i> Auto-Generate SAR Draft
+                                                        </button>
+                                                    </div>
+                                                )}
+                                            </div>
+                                        ) : (
+                                            <div class="text-center py-20 text-slate-500 text-xs">
+                                                <i data-lucide="search" class="w-8 h-8 mx-auto mb-2 text-slate-600"></i>
+                                                <p>Select an account or transaction node to inspect threat details.</p>
+                                            </div>
+                                        )}
+                                    </aside>
+                                </div>
+                            ) : (
+                                // ----------------- MODE B: BASELINE THRESHOLD RULE ENGINE -----------------
+                                <div class="flex-1 flex flex-col p-6 overflow-hidden">
+                                    <div class="flex items-center justify-between border-b border-slate-800 pb-4 mb-4 shrink-0">
+                                        <div>
+                                            <h2 class="text-lg font-bold text-slate-200 flex items-center gap-2">
+                                                <i data-lucide="database" class="w-5 h-5 text-indigo-400"></i>
+                                                Traditional Transactional Rule Engine
+                                            </h2>
+                                            <p class="text-xs text-slate-400">Evaluating payments sequentially against five common static compliance thresholds.</p>
+                                        </div>
+                                        {ruleScanResult && (
+                                            <span class="px-3 py-1 bg-red-500/25 border border-red-500/40 text-red-400 rounded-md font-mono text-xs font-semibold">
+                                                Caught: {ruleScanResult.laundering_transactions_caught} / {ruleScanResult.laundering_transactions_present} Laundering (Missed {((ruleScanResult.missed_laundering / ruleScanResult.laundering_transactions_present)*100).toFixed(1)}%)
+                                            </span>
+                                        )}
+                                    </div>
+
+                                    {ruleScanLoading ? (
+                                        <div class="flex-1 flex flex-col justify-center items-center text-slate-400 font-mono italic animate-pulse">
+                                            <i data-lucide="loader" class="w-10 h-10 animate-spin text-indigo-500 mb-3"></i>
+                                            <p class="text-sm">Running 5 sequential threshold checks on entire database...</p>
+                                        </div>
+                                    ) : ruleScanResult ? (
+                                        <div class="flex-1 flex flex-col overflow-hidden space-y-4">
+                                            {/* Comparison alert banner */}
+                                            <div class="p-3 bg-red-950/30 border border-red-900/50 rounded-lg flex items-start gap-2">
+                                                <i data-lucide="alert-octagon" class="w-5 h-5 text-red-500 shrink-0 mt-0.5"></i>
+                                                <div class="text-xs text-red-300 leading-normal">
+                                                    <strong>Rule Engine Missed {ruleScanResult.missed_laundering} transactions!</strong> Traditional engines inspect transactions individually without network graph mapping. Criminal rings exploit this by structural layering (splitting transfers across 20+ accounts beneath compliance thresholds).
+                                                </div>
+                                            </div>
+
+                                            {/* Agg stats */}
+                                            <div class="grid grid-cols-4 gap-4 shrink-0">
+                                                <div class="p-3 rounded-lg bg-slate-900 border border-slate-800">
+                                                    <span class="text-[9px] text-slate-500 block font-mono">SCANNED PAYMENTS</span>
+                                                    <strong class="text-base font-mono text-slate-200">{ruleScanResult.total_scanned}</strong>
+                                                </div>
+                                                <div class="p-3 rounded-lg bg-slate-900 border border-slate-800">
+                                                    <span class="text-[9px] text-slate-500 block font-mono">FLAGGED PAYMENTS</span>
+                                                    <strong class="text-base font-mono text-red-400">{ruleScanResult.flagged_transactions_count}</strong>
+                                                </div>
+                                                <div class="p-3 rounded-lg bg-slate-900 border border-slate-800">
+                                                    <span class="text-[9px] text-slate-500 block font-mono">FLAGGED ACCOUNTS</span>
+                                                    <strong class="text-base font-mono text-red-400">{ruleScanResult.flagged_accounts_count}</strong>
+                                                </div>
+                                                <div class="p-3 rounded-lg bg-slate-900 border border-slate-800">
+                                                    <span class="text-[9px] text-slate-500 block font-mono">FLAGGED AMOUNT</span>
+                                                    <strong class="text-base font-mono text-white">₹{(ruleScanResult.total_amount_flagged / 100000).toFixed(1)}L</strong>
+                                                </div>
+                                            </div>
+
+                                            {/* Rule Engine table list */}
+                                            <div class="flex-1 overflow-hidden flex flex-col border border-slate-800 rounded-lg bg-slate-950/20">
+                                                <div class="p-3 border-b border-slate-800 bg-slate-900/40 text-[10px] font-bold text-slate-400 uppercase tracking-widest shrink-0">
+                                                    Rule Flags Log (Top 100)
+                                                </div>
+                                                <div class="flex-1 overflow-y-auto">
+                                                    <table class="w-full text-left border-collapse text-[11px] font-mono">
+                                                        <thead class="sticky top-0 bg-[#0d1323] text-slate-400 border-b border-slate-850">
+                                                            <tr>
+                                                                <th class="p-2.5">TX ID</th>
+                                                                <th class="p-2.5">SENDER</th>
+                                                                <th class="p-2.5">RECEIVER</th>
+                                                                <th class="p-2.5">AMOUNT</th>
+                                                                <th class="p-2.5">TIME</th>
+                                                                <th class="p-2.5 text-right">RULE(S) TRIGGERED</th>
+                                                            </tr>
+                                                        </thead>
+                                                        <tbody class="divide-y divide-slate-850">
+                                                            {ruleScanResult.flagged_transactions.map((tx, idx) => (
+                                                                <tr key={idx} class="hover:bg-slate-900/40">
+                                                                    <td class="p-2 text-cyan-400">{tx.transaction_id}</td>
+                                                                    <td class="p-2 text-slate-300">{tx.sender}</td>
+                                                                    <td class="p-2 text-slate-300">{tx.receiver}</td>
+                                                                    <td class={`p-2 font-bold ${tx.is_laundering ? "text-red-400" : "text-slate-200"}`}>
+                                                                        ₹{tx.amount.toLocaleString()}
+                                                                    </td>
+                                                                    <td class="p-2 text-slate-400">{tx.timestamp}</td>
+                                                                    <td class="p-2 text-right">
+                                                                        {tx.rules.map((r, rIdx) => (
+                                                                            <span key={rIdx} class="ml-1 px-1.5 py-0.5 rounded bg-red-500/10 text-red-400 border border-red-500/20 text-[9px] font-semibold">
+                                                                                {r}
+                                                                            </span>
+                                                                        ))}
+                                                                    </td>
+                                                                </tr>
+                                                            ))}
+                                                        </tbody>
+                                                    </table>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    ) : (
+                                        <div class="text-center py-20 text-slate-500">Scan trigger pending...</div>
+                                    )}
+                                </div>
+                            )}
+
+                        </main>
+                    </div>
+
+                    {/* MODAL FOR SUSPICIOUS ACTIVITY REPORT (SAR) */}
+                    {sarModalOpen && (
+                        <div class="fixed inset-0 bg-black/85 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+                            <div class="w-full max-w-3xl h-[85vh] bg-[#0b111e] border border-slate-800 rounded-2xl flex flex-col overflow-hidden shadow-2xl select-text">
+                                {/* Modal Header */}
+                                <div class="p-4 border-b border-slate-800 flex justify-between items-center bg-[#0d1526]">
+                                    <div class="flex items-center gap-2">
+                                        <i data-lucide="file-check" class="w-5 h-5 text-indigo-400"></i>
+                                        <h2 class="text-sm font-bold text-white uppercase tracking-wider">Regulator Suspicious Activity Report (SAR)</h2>
+                                    </div>
+                                    <button onClick={() => setSarModalOpen(false)} class="p-1 text-slate-400 hover:text-white rounded hover:bg-slate-800 transition">
+                                        <i data-lucide="x" class="w-5 h-5"></i>
+                                    </button>
+                                </div>
+
+                                {/* Modal Content (Report text) */}
+                                <div class="flex-1 overflow-y-auto p-6 font-mono text-[11px] text-slate-200 bg-[#05080f] leading-relaxed">
+                                    {sarLoading ? (
+                                        <div class="flex flex-col items-center justify-center h-full space-y-2">
+                                            <i data-lucide="loader" class="w-8 h-8 animate-spin text-indigo-500"></i>
+                                            <span class="italic animate-pulse">Assembling compliance narrative...</span>
+                                        </div>
+                                    ) : (
+                                        <pre class="whitespace-pre-wrap select-text">{sarReportText}</pre>
+                                    )}
+                                </div>
+
+                                {/* Modal Footer */}
+                                <div class="p-4 border-t border-slate-800 bg-[#0d1526] flex justify-between items-center">
+                                    <span class="text-[9px] text-slate-500 font-mono">Form 111 - Financial Intelligence Unit Draft</span>
+                                    <div class="flex gap-2">
+                                        <button 
+                                            onClick={() => {
+                                                navigator.clipboard.writeText(sarReportText);
+                                                alert("SAR Copilot text copied to clipboard!");
+                                            }}
+                                            class="px-3.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold rounded-lg flex items-center gap-1.5 transition"
+                                        >
+                                            <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copy to Clipboard
+                                        </button>
+                                        <button 
+                                            onClick={() => {
+                                                const blob = new Blob([sarReportText], { type: "text/markdown" });
+                                                const url = URL.createObjectURL(blob);
+                                                const a = document.createElement("a");
+                                                a.href = url;
+                                                a.download = `SAR_Report_${selectedTxn?.transaction_id || "Draft"}.md`;
+                                                a.click();
+                                            }}
+                                            class="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold rounded-lg flex items-center gap-1.5 transition"
+                                        >
+                                            <i data-lucide="download" class="w-3.5 h-3.5"></i> Download report (.md)
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
+                </div>
+            );
         }
 
-        function closeSarReportModal() {
-            document.getElementById('sar-modal').classList.add('hidden');
-        }
+        const root = ReactDOM.createRoot(document.getElementById("root"));
+        root.render(<App />);
 
-        function copySarReport() {
-            const sarText = document.getElementById('sar-report-text').innerText;
-            navigator.clipboard.writeText(sarText).then(() => {
-                alert('SAR draft copied to clipboard!');
-            }).catch(err => {
-                console.error('Failed to copy text:', err);
-            });
-        }
-
-        function downloadSarReport() {
-            if (!selectedTxn) return;
-            const sarText = document.getElementById('sar-report-text').innerText;
-            const blob = new Blob([sarText], { type: 'text/markdown' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `SAR_Draft_${selectedTxn.transaction_id}.md`;
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            URL.revokeObjectURL(url);
-        }
-
-        // Page Load Init
-        window.addEventListener('DOMContentLoaded', async () => {
-            await fetchInitialTransactions();
-            connectWebSocket();
+        // Simple helper to instantiate Lucide icons
+        window.addEventListener("DOMContentLoaded", () => {
+            setTimeout(() => {
+                if (window.lucide) {
+                    window.lucide.createIcons();
+                }
+            }, 100);
         });
     </script>
 </body>
